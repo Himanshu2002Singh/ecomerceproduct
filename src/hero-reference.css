@@ -1012,3 +1012,141 @@ body {
     transition: none;
   }
 }
+
+/* Lightweight SVG foliage that frames the hero without taking part in layout. */
+.hero-foliage {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.hero-foliage-cluster {
+  position: absolute;
+  width: clamp(190px, 17vw, 264px);
+  height: auto;
+  overflow: visible;
+  opacity: 0.43;
+  filter: drop-shadow(0 2px 2px rgb(31 72 34 / 8%));
+  animation: hero-foliage-float 6.2s ease-in-out infinite alternate;
+}
+
+.hero-foliage-cluster--top-left {
+  top: -86px;
+  left: -82px;
+  transform: rotate(-12deg);
+  animation-delay: -2.1s;
+}
+
+.hero-foliage-cluster--top-right {
+  top: -89px;
+  right: -91px;
+  transform: scaleX(-1) rotate(-12deg);
+  animation-delay: -0.8s;
+  animation-duration: 7s;
+}
+
+.hero-foliage-cluster--bottom-left {
+  bottom: -103px;
+  left: -90px;
+  transform: scaleY(-1) rotate(-12deg);
+  animation-delay: -3.4s;
+  animation-duration: 6.8s;
+}
+
+.hero-foliage-cluster--bottom-right {
+  right: -92px;
+  bottom: -108px;
+  transform: scale(-1) rotate(-9deg);
+  animation-delay: -1.5s;
+  animation-duration: 5.8s;
+}
+
+.hero-foliage-stem {
+  fill: none;
+  stroke: #718b52;
+  stroke-linecap: round;
+  stroke-width: 2.1;
+  opacity: 0.62;
+}
+
+.hero-foliage-leaf {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hero-leaf-sway 6s ease-in-out infinite alternate;
+}
+
+.hero-foliage-leaf--1 { animation-duration: 5.1s; animation-delay: -1.2s; }
+.hero-foliage-leaf--2 { animation-duration: 7.2s; animation-delay: -3.3s; }
+.hero-foliage-leaf--3 { animation-duration: 5.8s; animation-delay: -0.7s; }
+.hero-foliage-leaf--4 { animation-duration: 8.1s; animation-delay: -4.1s; }
+.hero-foliage-leaf--5 { animation-duration: 6.4s; animation-delay: -2.5s; }
+.hero-foliage-leaf--6 { animation-duration: 7.6s; animation-delay: -1.9s; }
+
+.hero-foliage-leaf-shape {
+  stroke: rgb(31 67 35 / 18%);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+
+.hero-foliage-leaf-shape--deep { fill: #38683b; }
+.hero-foliage-leaf-shape--mid { fill: #4c7c46; }
+.hero-foliage-leaf-shape--light { fill: #6f9258; }
+.hero-foliage-leaf-shape--sage { fill: #829b64; }
+
+.hero-foliage-midrib,
+.hero-foliage-veins {
+  fill: none;
+  stroke: rgb(235 242 215 / 58%);
+  stroke-linecap: round;
+}
+
+.hero-foliage-midrib { stroke-width: 1.15; }
+.hero-foliage-veins { stroke-width: 0.72; opacity: 0.75; }
+
+@keyframes hero-foliage-float {
+  from { translate: 0 0; }
+  to { translate: 0 -5px; }
+}
+
+@keyframes hero-leaf-sway {
+  from { transform: rotate(-2.5deg) translateY(0); }
+  to { transform: rotate(2.5deg) translateY(-2px); }
+}
+
+@media (max-width: 950px) {
+  .hero-foliage-cluster {
+    width: 194px;
+    opacity: 0.37;
+  }
+}
+
+@media (max-width: 650px) {
+  .hero-foliage-cluster {
+    width: 132px;
+    opacity: 0.28;
+  }
+
+  .hero-foliage-cluster--top-left,
+  .hero-foliage-cluster--bottom-right {
+    display: none;
+  }
+
+  .hero-foliage-cluster--top-right {
+    top: 48px;
+    right: -92px;
+  }
+
+  .hero-foliage-cluster--bottom-left {
+    bottom: 250px;
+    left: -105px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-foliage-cluster,
+  .hero-foliage-leaf {
+    animation: none;
+  }
+}
