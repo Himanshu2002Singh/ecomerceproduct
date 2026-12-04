@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loginSchema, profileSchema, registrationSchema, resetPasswordSchema } from '../backend/dist/validators/account.js';
+import { loginSchema, profileSchema, registrationSchema, resetPasswordSchema } from '../../backend/dist/validators/account.js';
 
 test('registration normalizes email and records required terms acceptance', () => {
   const parsed = registrationSchema.parse({ firstName:'  Mira ',lastName:'Shah',email:'MIRA@example.com',phone:'+91 98765 43210',password:'Garden!2026',acceptedTerms:true });

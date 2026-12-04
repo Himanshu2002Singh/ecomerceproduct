@@ -1,4 +1,4 @@
-import { OrderStatus, PaymentStatus, Prisma } from '@prisma/client';
+import { InventoryReservationStatus, OrderStatus, PaymentStatus, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import type { Request, Response } from 'express';
 import { env } from '../config/env.js';
@@ -7,6 +7,7 @@ import { HttpError } from '../utils/http.js';
 import { applyCapturedPayment } from '../services/payment-state.js';
 import { createGatewayOrder, createGatewayRefund, fetchGatewayOrderPayments, fetchGatewayRefund, PAYMENT_GATEWAY, razorpayClient } from '../services/payment-gateway.js';
 import { logAdminActivity } from '../services/admin-audit.js';
+import { confirmOrderReservations, expirePendingInventoryReservations, reservationExpiry } from '../services/inventory.js';
 
 const idSchema=z.string().trim().min(1).max(191);
 const placement=(order:{id:string;orderNumber:string;totalCents:number;customerName:string;customerEmail:string;customerPhone:string},gatewayOrderId:string)=>({key:env.RAZORPAY_KEY_ID,order_id:gatewayOrderId,amount:order.totalCents,currency:env.PAYMENT_CURRENCY,name:'Fab Green Enterprises',description:order.orderNumber,prefill:{name:order.customerName,email:order.customerEmail,contact:order.customerPhone}});
@@ -27,6 +28,7 @@ export async function getPaymentStatus(req:Request,res:Response){
 }
 
 export async function retryPayment(req:Request,res:Response){
+  await expirePendingInventoryReservations();
   const orderId=idSchema.parse(req.params.orderId);const {idempotencyKey}=z.object({idempotencyKey:z.string().trim().min(12).max(120)}).strict().parse(req.body);
   const order=await prisma.order.findFirst({where:{id:orderId,userId:req.user!.id},include:{payment:true}});
   if(!order||!order.payment)throw new HttpError(404,'Payment order not found.');
@@ -39,7 +41,7 @@ export async function retryPayment(req:Request,res:Response){
   if(payment.providerOrderId){try{const existing=await fetchGatewayOrderPayments(payment.providerOrderId);const captured=existing.items.find(item=>item.status==='captured');if(captured){await applyCapturedPayment({...captured,amount:Number(captured.amount)});res.status(409).json({error:'A payment has already been captured. Refresh the order payment status.'});return}}catch(error){if(error instanceof HttpError)throw error}}
   const attempts=await prisma.paymentTransaction.count({where:{paymentId:payment.id,type:{in:['INITIATED','RETRY_INITIATED']}}});
   const gatewayOrder=await createGatewayOrder(payment.amountCents,`${order.orderNumber}-R${attempts+1}`.slice(0,40),{fge_order_id:order.id,fge_payment_retry:String(attempts+1)});
-  try{await prisma.$transaction(async tx=>{await tx.payment.update({where:{id:payment.id},data:{providerOrderId:gatewayOrder.id,status:PaymentStatus.PENDING,verifiedAt:null}});await tx.paymentTransaction.create({data:{paymentId:payment.id,gateway:PAYMENT_GATEWAY,type:'RETRY_INITIATED',status:'PENDING',amountCents:payment.amountCents,currency:payment.currency,gatewayOrderId:gatewayOrder.id,idempotencyKey}})},{isolationLevel:Prisma.TransactionIsolationLevel.Serializable})}
+  try{await prisma.$transaction(async tx=>{await tx.payment.update({where:{id:payment.id},data:{providerOrderId:gatewayOrder.id,status:PaymentStatus.PENDING,verifiedAt:null}});await tx.inventoryReservation.updateMany({where:{orderId:order.id,status:InventoryReservationStatus.ACTIVE},data:{expiresAt:reservationExpiry()}});await tx.paymentTransaction.create({data:{paymentId:payment.id,gateway:PAYMENT_GATEWAY,type:'RETRY_INITIATED',status:'PENDING',amountCents:payment.amountCents,currency:payment.currency,gatewayOrderId:gatewayOrder.id,idempotencyKey}})},{isolationLevel:Prisma.TransactionIsolationLevel.Serializable})}
   catch(error){if(typeof error==='object'&&error&&'code'in error&&error.code==='P2002'){const existing=await prisma.paymentTransaction.findUnique({where:{idempotencyKey}});if(existing?.paymentId===payment.id&&existing.gatewayOrderId){res.json({next:'razorpay',order:{id:order.id,order_number:order.orderNumber},checkout:placement(order,existing.gatewayOrderId)});return}}throw error}
   res.status(201).json({next:'razorpay',order:{id:order.id,order_number:order.orderNumber},checkout:placement(order,gatewayOrder.id)});
 }
@@ -63,7 +65,7 @@ export async function markCodCollected(req:Request,res:Response){
     if(payment.gateway!=='COD'||payment.order.paymentMethod!=='COD')throw new HttpError(409,'Only cash-on-delivery payments can be collected here.');
     const existing=await tx.paymentTransaction.findUnique({where:{idempotencyKey}});if(existing?.paymentId===payment.id)return payment;
     if(payment.status===PaymentStatus.PAID)throw new HttpError(409,'COD has already been recorded as collected.');if(payment.status!==PaymentStatus.PENDING)throw new HttpError(409,'This COD payment cannot be collected.');
-    await tx.payment.update({where:{id:payment.id},data:{status:PaymentStatus.PAID,verifiedAt:new Date()}});await tx.order.update({where:{id:payment.orderId},data:{paymentStatus:PaymentStatus.PAID}});
+    await confirmOrderReservations(tx,payment.orderId,req.user!.id);await tx.payment.update({where:{id:payment.id},data:{status:PaymentStatus.PAID,verifiedAt:new Date()}});await tx.order.update({where:{id:payment.orderId},data:{paymentStatus:PaymentStatus.PAID}});
     await tx.paymentTransaction.create({data:{paymentId:payment.id,gateway:'COD',type:'COD_COLLECTED',status:'SUCCESS',amountCents:payment.amountCents,currency:payment.currency,idempotencyKey}});
     await logAdminActivity(tx,{adminId:req.user!.id,action:'COD_COLLECTED',targetType:'PAYMENT',targetId:payment.id,description:`Recorded COD collection for order ${payment.order.orderNumber}.`});
     return payment;

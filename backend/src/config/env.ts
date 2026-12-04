@@ -13,6 +13,7 @@ const schema = z.object({
   RAZORPAY_ENVIRONMENT: z.enum(['test','live']).default('test'),
   PAYMENT_CURRENCY: z.literal('INR').default('INR'),
   LOW_STOCK_THRESHOLD: z.coerce.number().int().nonnegative().default(10),
+  INVENTORY_RESERVATION_MINUTES: z.coerce.number().int().min(5).max(1440).default(30),
   RESEND_API_KEY: z.string().optional().default(''),
   ORDER_EMAIL_FROM: z.string().optional().default(''),
   AUTH_EMAIL_FROM: z.string().optional().default(''),

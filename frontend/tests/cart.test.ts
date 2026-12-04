@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calculateCart } from '../backend/dist/services/cart-calculation.js';
+import { calculateCart } from '../../backend/dist/services/cart-calculation.js';
 
 test('cart totals use integer paise and calculate item discounts exactly',()=>{
   const summary=calculateCart([

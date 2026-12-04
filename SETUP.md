@@ -1,6 +1,6 @@
 # Fab Green Enterprises — local setup
 
-The project keeps the React/Vite storefront and the Express/Prisma/MySQL API in separate top-level folders. The static frontend is in `frontend/`; the independent API is in `backend/`. The storefront product catalogue is bundled locally, and its demo cart and wishlist use browser storage. The frontend makes no backend requests.
+The project keeps the React/Vite storefront and the Express/Prisma/MySQL API in separate top-level folders. The static storefront catalogue and its demo cart/wishlist run without the backend. The administrator login and `/admin/*` workspace connect to the Express API for database-backed store operations.
 
 ## 1. Install MySQL and create the database
 
@@ -65,9 +65,9 @@ npm install
 npm run dev
 ```
 
-Vite serves the website at `http://localhost:5173`. No API server or database is needed for the storefront. Product prices and inventory remain unconfirmed in the bundled catalogue, so cart checkout, customer accounts, admin tools, and enquiry submissions are unavailable in this preview.
+Vite serves the website at `http://localhost:5173`. No API server or database is needed for the storefront. Product prices and inventory remain unconfirmed in the bundled catalogue, so customer checkout and account flows are unavailable in this preview. Admin login and inventory tools are available when the API and database are configured.
 
-The backend can still be started separately from `backend/` after MySQL and `backend/.env` are configured. It does not connect to this static frontend.
+The backend can be started separately from `backend/` after MySQL and `backend/.env` are configured. To connect the admin workspace, copy `frontend/.env.example` to `frontend/.env.local` and set `VITE_ADMIN_API_BASE_URL=http://localhost:5000/api`; restart Vite after changing it. The public storefront continues using its local static catalogue.
 
 ## 5. Optional backend smoke checks
 
@@ -87,7 +87,13 @@ Account, checkout, and admin endpoints use the `fge_session` HTTP-only cookie. C
 
 Set Razorpay test credentials in the backend `.env` before testing online checkout. Configure the Razorpay account to capture payments; the API verifies the HMAC and independently checks order, amount, currency, and captured status before confirming an order. Email variables are provided for future notification delivery; transactional email events are not yet wired to the order lifecycle.
 
-## 7. Frontend checks
+## 7. Inventory administration
+
+Apply the committed inventory migration with `npx prisma migrate dev` (or `npm run db:deploy` in production), then regenerate Prisma Client using `npx prisma generate`. The optional `INVENTORY_RESERVATION_MINUTES` setting controls online checkout stock reservations and defaults to 30 minutes. COD reservations remain active until the administrator confirms or cancels the order.
+
+Sign in at `/admin/login` with the initial administrator account. The Inventory page uses live endpoints under `/api/admin/inventory/*` for stock overview, search, adjustments, thresholds, alerts and movement history. Stock changes require the admin role and write immutable movement records. Admin endpoints require MySQL and the backend to be running.
+
+## 8. Frontend checks
 
 From `frontend/`, run:
 

@@ -20,7 +20,7 @@ function mapProduct(product:CatalogProduct){
     search_keywords:product.searchKeywords?.split(',').map(s=>s.trim()).filter(Boolean)??[],seo_title:product.seoTitle,seo_description:product.seoDescription,
     is_featured:product.isFeatured,is_bestseller:product.isBestseller,status:product.status.toLowerCase(),
     images:product.images.map(image=>({id:image.id,image_url:image.imageUrl,alt_text:image.altText,sort_order:image.sortOrder,is_primary:image.isPrimary})),
-    variants:product.variants.map(variant=>({id:variant.id,sku:variant.sku,pack_label:variant.packLabel,net_weight:variant.netWeight,price_cents:variant.priceCents,original_price_cents:variant.originalPriceCents,inventory_quantity:variant.inventory?.quantity??0,is_active:variant.isActive})),
+    variants:product.variants.map(variant=>({id:variant.id,sku:variant.sku,pack_label:variant.packLabel,net_weight:variant.netWeight,price_cents:variant.priceCents,original_price_cents:variant.originalPriceCents,inventory_quantity:Math.max(0,(variant.inventory?.quantity??0)-(variant.inventory?.reservedQuantity??0)),is_active:variant.isActive})),
   };
 }
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkoutAddressSelectionSchema, orderPlacementSchema } from '../backend/dist/validators/schemas.js';
+import { checkoutAddressSelectionSchema, orderPlacementSchema } from '../../backend/dist/validators/schemas.js';
 
 const address={fullName:'Mira Shah',phone:'+91 98765 43210',addressLine1:'12 Green Lane',addressLine2:null,city:'Sonipat',state:'Haryana',postalCode:'131001',country:'India',addressType:'HOME' as const};
 

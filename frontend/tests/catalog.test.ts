@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { categorySchema, productSchema } from '../backend/dist/validators/schemas.js';
+import { categorySchema, productSchema } from '../../backend/dist/validators/schemas.js';
 
 test('product catalog schema accepts validated search terms, SEO and specifications',()=>{
   const parsed=productSchema.parse({name:'Green peas',sku:'FGE-PEA-01',slug:'green-peas',categoryId:'category_1',searchKeywords:['green peas','dried'],specifications:{origin:'India',protein:'high',organic:true,uses:['soups','snacks']},seoTitle:'Green peas | FGE',seoDescription:'Dried green peas.'});

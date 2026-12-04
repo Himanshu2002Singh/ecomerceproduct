@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkoutSignature, isValidCheckoutSignature, isValidWebhookSignature, webhookSignature } from '../backend/dist/services/payment-crypto.js';
+import { checkoutSignature, isValidCheckoutSignature, isValidWebhookSignature, webhookSignature } from '../../backend/dist/services/payment-crypto.js';
 
 test('Razorpay checkout signature verification requires matching trusted references',()=>{
   const signature=checkoutSignature('order_123','pay_456','test_secret');

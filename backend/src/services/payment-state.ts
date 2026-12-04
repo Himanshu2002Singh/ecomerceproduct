@@ -2,6 +2,7 @@ import { OrderStatus, PaymentStatus, Prisma } from '@prisma/client';
 import { env } from '../config/env.js';
 import { prisma } from '../config/prisma.js';
 import { PAYMENT_GATEWAY, type GatewayPayment } from './payment-gateway.js';
+import { confirmOrderReservations } from './inventory.js';
 
 type RazorpayPaymentEvent={id:string;order_id?:string|null;amount:number;currency:string;status?:string;method?:string;created_at?:number};
 type RazorpayRefundEvent={id:string;payment_id:string;amount:number;currency:string;status:string;created_at?:number;notes?:Record<string,string>};
@@ -14,7 +15,7 @@ export async function applyCapturedPayment(paymentEvent:RazorpayPaymentEvent){
   const payment=await locatePayment(paymentEvent.order_id);if(!payment||payment.amountCents!==paymentEvent.amount||payment.currency!==paymentEvent.currency)return false;
   await prisma.$transaction(async tx=>{
     const current=await tx.payment.findUniqueOrThrow({where:{id:payment.id}});const order=await tx.order.findUniqueOrThrow({where:{id:payment.orderId}});
-    if(current.status!==PaymentStatus.PAID&&current.status!==PaymentStatus.REFUNDED&&current.status!==PaymentStatus.PARTIALLY_REFUNDED){await tx.payment.update({where:{id:current.id},data:{providerPaymentId:paymentEvent.id,status:PaymentStatus.PAID,verifiedAt:new Date(),method:paymentEvent.method||current.method}});await tx.order.update({where:{id:order.id},data:{paymentStatus:PaymentStatus.PAID,...(order.status===OrderStatus.PENDING?{status:OrderStatus.CONFIRMED}:{})}});if(order.status===OrderStatus.PENDING)await tx.orderStatusHistory.create({data:{orderId:order.id,previousStatus:order.status,status:OrderStatus.CONFIRMED,note:'Razorpay payment captured and verified',changedBy:null}})}
+    if(current.status!==PaymentStatus.PAID&&current.status!==PaymentStatus.REFUNDED&&current.status!==PaymentStatus.PARTIALLY_REFUNDED){await tx.payment.update({where:{id:current.id},data:{providerPaymentId:paymentEvent.id,status:PaymentStatus.PAID,verifiedAt:new Date(),method:paymentEvent.method||current.method}});await tx.order.update({where:{id:order.id},data:{paymentStatus:PaymentStatus.PAID,...(order.status===OrderStatus.PENDING?{status:OrderStatus.CONFIRMED}:{})}});await confirmOrderReservations(tx,order.id,null);if(order.status===OrderStatus.PENDING)await tx.orderStatusHistory.create({data:{orderId:order.id,previousStatus:order.status,status:OrderStatus.CONFIRMED,note:'Razorpay payment captured and reserved inventory deducted',changedBy:null}})}
     const retryKey=`capture_${paymentEvent.id}`.slice(0,120);await tx.paymentTransaction.upsert({where:{gatewayPaymentId_type:{gatewayPaymentId:paymentEvent.id,type:'CAPTURED'}},create:{paymentId:current.id,gateway:PAYMENT_GATEWAY,type:'CAPTURED',status:'SUCCESS',amountCents:paymentEvent.amount,currency:paymentEvent.currency,gatewayOrderId:paymentEvent.order_id,gatewayPaymentId:paymentEvent.id,idempotencyKey:retryKey,responseReference:jsonReference({provider:'razorpay',paymentId:paymentEvent.id,orderId:paymentEvent.order_id})},update:{status:'SUCCESS',amountCents:paymentEvent.amount}});
   },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
   return true;
