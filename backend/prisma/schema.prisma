@@ -471,6 +471,7 @@ model Order {
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
+  @@index([paymentStatus, createdAt])
 }
 
 model OrderItem {
@@ -513,6 +514,8 @@ model Payment {
   order             Order                @relation(fields: [orderId], references: [id], onDelete: Cascade)
   transactions      PaymentTransaction[]
   refunds           RefundRecord[]
+
+  @@index([status, createdAt])
 }
 
 model PaymentTransaction {
@@ -557,6 +560,7 @@ model RefundRecord {
 
   @@index([paymentId, status, createdAt])
   @@index([orderId, createdAt])
+  @@index([status, processedAt])
 }
 
 model WebhookEvent {
@@ -670,6 +674,7 @@ model CouponRedemption {
   @@index([promotionId, status, createdAt])
   @@index([promotionId, customerId, status])
   @@index([couponId, status])
+  @@index([status, redeemedAt])
 }
 
 model WholesaleEnquiry {
@@ -795,6 +800,7 @@ model Shipment {
   history             ShipmentStatusHistory[]
 
   @@index([status, createdAt])
+  @@index([createdAt, status])
   @@index([customerId, createdAt])
   @@index([courierProvider, trackingNumber])
   @@index([shippedAt, expectedDeliveryAt])

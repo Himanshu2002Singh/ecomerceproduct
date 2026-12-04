@@ -110,7 +110,20 @@ The migration adds the Standard Delivery method and links existing Standard orde
 
 Checkout quotes and revalidates available methods and totals on the API. Admins can record manual carrier and tracking details, shipment dates and status changes; customer tracking is available only to the authenticated owner of the order. No live courier events are generated. The shipping dashboard and checkout require the API, MySQL and the migration to be available.
 
-## 10. Frontend checks
+## 10. Reports and analytics
+
+Apply the reports analytics migration from `backend/` after setting `DATABASE_URL`:
+
+```powershell
+npx prisma migrate dev
+npx prisma generate
+```
+
+The admin **Reports & analytics** workspace reads orders, payments, processed refunds, customers, products, stock movements, promotions, and shipments from MySQL. Reports use the India business-day boundary and allow up to 366 days per query. Net revenue means product line revenue after product and product-promotion discounts, less successfully processed refunds; it excludes shipping and tax. Gross sales use the saved original item prices before discounts. Total discounts include product, promotion, and shipping discounts from paid orders. Orders count as revenue only after payment succeeds (including COD collection); pending, failed, and cancelled orders are excluded. The dashboard includes a prior-period comparison of equal length. Product cost and product view metrics are omitted because the database has no verified cost or view tracking.
+
+Sales, revenue, customer, product, inventory, payment, discount, and shipping report tables are server-filtered and paginated. CSV and Excel-compatible `.xls` downloads use the active date range and filters. PDF export uses the browser print dialog; choose **Save as PDF** there. Analytics endpoints require an authenticated administrator. Applying this migration adds report-focused indexes; it does not create duplicate transactional tables.
+
+## 11. Frontend checks
 
 From `frontend/`, run:
 
