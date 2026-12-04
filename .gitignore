@@ -26,3 +26,6 @@ backend/storage/products/
 # Local build and document review artifacts
 .bolt/
 tmp/
+
+.vite/
+**/.vite/

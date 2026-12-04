@@ -1,6 +1,6 @@
 # Fab Green Enterprises — local setup
 
-The default website is a standalone React, Vite, and TypeScript static frontend. Its published product catalogue is bundled locally, and the demo cart and wishlist use browser storage. The Express/Prisma/MySQL service remains in `backend/` as a separate codebase but is disconnected from the frontend. The browser makes no backend requests.
+The project keeps the React/Vite storefront and the Express/Prisma/MySQL API in separate top-level folders. The static frontend is in `frontend/`; the independent API is in `backend/`. The storefront product catalogue is bundled locally, and its demo cart and wishlist use browser storage. The frontend makes no backend requests.
 
 ## 1. Install MySQL and create the database
 
@@ -58,7 +58,7 @@ After migrations, run `npm run admin:create` from `backend/`. Enter the admin em
 
 ## 4. Run the static frontend
 
-From the project root, run:
+From `frontend/`, run:
 
 ```powershell
 npm install
@@ -89,7 +89,7 @@ Set Razorpay test credentials in the backend `.env` before testing online checko
 
 ## 7. Frontend checks
 
-From the project root, run:
+From `frontend/`, run:
 
 ```powershell
 npm install

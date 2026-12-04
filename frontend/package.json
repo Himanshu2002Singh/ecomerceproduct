@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
-    "test": "npm --prefix backend run build && node --experimental-strip-types --test tests/*.test.ts"
+    "test": "npm --prefix ../backend run build && node --experimental-strip-types --test tests/*.test.ts"
   },
   "dependencies": {
     "lucide-react": "^0.446.0",
