@@ -1,0 +1,31 @@
+/* Keep the editorial scale while making supporting text comfortable to read. */
+body {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+body :where(p, li, label, button, a, input, select, textarea, small, figcaption, time, summary, dt, dd, th, td, legend, blockquote, span) {
+  font-size: max(13px, 0.9em) !important;
+  line-height: 1.5;
+}
+
+body :where(h3, h4) {
+  font-size: max(18px, 1em) !important;
+  line-height: 1.25;
+}
+
+.eyebrow {
+  letter-spacing: 0.1em;
+}
+
+.announcement {
+  min-height: 38px;
+  height: auto;
+  padding-block: 5px;
+}
+
+@media (max-width: 650px) {
+  .announcement {
+    min-height: 34px;
+  }
+}

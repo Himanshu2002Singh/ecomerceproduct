@@ -1,0 +1,102 @@
+# Fab Green Enterprises — local setup
+
+The default website is a standalone React, Vite, and TypeScript static frontend. Its published product catalogue is bundled locally, and the demo cart and wishlist use browser storage. The Express/Prisma/MySQL service remains in `backend/` as a separate codebase but is disconnected from the frontend. The browser makes no backend requests.
+
+## 1. Install MySQL and create the database
+
+Install MySQL Community Server 8.0.16 or newer with the MySQL Installer for Windows, or use the package for your operating system from the MySQL downloads page. Start the MySQL service and create a dedicated database and user. In a MySQL shell as a database administrator, run:
+
+```sql
+CREATE DATABASE fge_ecommerce CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'fge_app'@'localhost' IDENTIFIED BY 'SET_A_LONG_UNIQUE_PASSWORD';
+GRANT ALL PRIVILEGES ON fge_ecommerce.* TO 'fge_app'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+Use the account values above in the backend connection string. Do not commit your `.env` file.
+
+## 2. Configure and migrate the API
+
+From a terminal in `backend/`:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Set these values in `backend/.env`:
+
+```dotenv
+DATABASE_URL="mysql://fge_app:URL_ENCODED_PASSWORD@localhost:3306/fge_ecommerce"
+JWT_SECRET="REPLACE_WITH_A_RANDOM_SECRET_AT_LEAST_32_CHARACTERS"
+PORT=5000
+FRONTEND_URL="http://localhost:5173"
+NODE_ENV=development
+RAZORPAY_KEY_ID=""
+RAZORPAY_KEY_SECRET=""
+RAZORPAY_WEBHOOK_SECRET=""
+RESEND_API_KEY=""
+ORDER_EMAIL_FROM=""
+AUTH_EMAIL_FROM=""
+```
+
+Generate a JWT secret locally with `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`. URL-encode reserved characters in the MySQL password.
+
+Install and generate Prisma Client, then create/apply the initial database migration:
+
+```powershell
+npm install
+npx prisma generate
+npx prisma migrate dev --name init
+npm run seed:catalog
+```
+
+Prisma migrations are committed under `backend/prisma/migrations/`. For production deployment, set environment variables in the host and run `npm run db:deploy`; do not use `migrate dev` against production.
+
+## 3. Create an administrator safely
+
+After migrations, run `npm run admin:create` from `backend/`. Enter the admin email and a unique password of at least 10 characters at the prompts. Password input is masked. The script hashes it with bcrypt and adds the administrator role in a transaction; there is no default admin password and registration can only create customer roles.
+
+## 4. Run the static frontend
+
+From the project root, run:
+
+```powershell
+npm install
+npm run dev
+```
+
+Vite serves the website at `http://localhost:5173`. No API server or database is needed for the storefront. Product prices and inventory remain unconfirmed in the bundled catalogue, so cart checkout, customer accounts, admin tools, and enquiry submissions are unavailable in this preview.
+
+The backend can still be started separately from `backend/` after MySQL and `backend/.env` are configured. It does not connect to this static frontend.
+
+## 5. Optional backend smoke checks
+
+From PowerShell, check health and the seeded catalog:
+
+```powershell
+Invoke-RestMethod http://localhost:5000/api/health
+Invoke-RestMethod http://localhost:5000/api/products
+Invoke-RestMethod http://localhost:5000/api/categories
+```
+
+Account, checkout, and admin endpoints use the `fge_session` HTTP-only cookie. Customer registration is `POST /api/auth/register` with first name, last name, email, phone, password, accepted terms, and optional remember-me fields; login is `POST /api/auth/login`. Account recovery uses `POST /api/auth/forgot-password` and `POST /api/auth/reset-password`. Set `RESEND_API_KEY` and `AUTH_EMAIL_FROM` (or `ORDER_EMAIL_FROM`) to enable reset emails; recovery returns a service-unavailable response while email delivery is unconfigured. Admin endpoints are under `/api/admin/*` and require a database-backed ADMIN role. Orders use `POST /api/orders/checkout`; the server reloads current product prices, validates inventory, shipping, tax and coupon rules, and creates order/payment rows in a Prisma transaction. Razorpay verification is `POST /api/payments/razorpay/verify`.
+
+## 6. Backend catalogue setup
+
+`npm run seed:catalog` creates the 18 items in the FGE range, categories, and local product image references. Pack sizes, product weights, prices, and stock start unconfirmed/inactive; no prices or business claims are invented. Sign into the admin account and configure product variants/inventory, then configure a matching shipping zone and tax rate in `/admin`. COD is off until explicitly enabled on a shipping zone. Checkout refuses an unconfigured address.
+
+Set Razorpay test credentials in the backend `.env` before testing online checkout. Configure the Razorpay account to capture payments; the API verifies the HMAC and independently checks order, amount, currency, and captured status before confirming an order. Email variables are provided for future notification delivery; transactional email events are not yet wired to the order lifecycle.
+
+## 7. Frontend checks
+
+From the project root, run:
+
+```powershell
+npm install
+npm run typecheck
+npm run lint
+npm run test
+npm run build
+```
+
+Testing authenticated order, inventory, payment, and admin paths requires a running MySQL instance and the corresponding credentials.

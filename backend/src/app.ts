@@ -1,0 +1,22 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import rateLimit from 'express-rate-limit';
+import { env } from './config/env.js';
+import { productMediaDirectory } from './config/media.js';
+import { apiRouter } from './routes/index.js';
+import { errorHandler } from './utils/http.js';
+
+export const app=express();
+app.disable('x-powered-by');
+app.set('trust proxy',env.NODE_ENV==='production'?1:false);
+app.use(helmet({crossOriginResourcePolicy:{policy:'cross-origin'}}));
+app.use(cors({origin:env.FRONTEND_URL,credentials:true,methods:['GET','POST','PUT','PATCH','DELETE','OPTIONS'],allowedHeaders:['Content-Type']}));
+app.use(express.json({limit:'1mb',verify(req,_res,buffer){const request=req as import('express').Request&{rawBody?:Buffer};if(request.originalUrl.startsWith('/api/webhooks/razorpay'))request.rawBody=Buffer.from(buffer)}}));app.use(cookieParser());
+app.use('/api/media/products',express.static(productMediaDirectory,{fallthrough:false,dotfiles:'deny',index:false,maxAge:'7d',immutable:true,setHeaders(res){res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Content-Security-Policy',"default-src 'none'; sandbox")}}));
+app.use('/api/auth',rateLimit({windowMs:15*60*1000,limit:30,standardHeaders:true,legacyHeaders:false}));
+app.use('/api',rateLimit({windowMs:60*1000,limit:240,standardHeaders:true,legacyHeaders:false}));
+app.use('/api',apiRouter);
+app.use((_req,res)=>res.status(404).json({error:'API route not found.'}));
+app.use(errorHandler);

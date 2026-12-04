@@ -1,0 +1,11 @@
+import { useEffect, useState } from 'react';
+import { Activity, RefreshCw } from 'lucide-react';
+import { api, friendlyError } from '@/lib/api';
+
+type ActivityRow={id:string;admin:string;action:string;targetType:string;targetId:string|null;description:string;createdAt:string};
+const date=(value:string)=>new Date(value).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});
+export default function AdminActivityPage(){
+  const [rows,setRows]=useState<ActivityRow[]>([]);const [error,setError]=useState('');const [loading,setLoading]=useState(true);const [refresh,setRefresh]=useState(0);
+  useEffect(()=>{let live=true;setLoading(true);api<{activities:ActivityRow[]}>('/admin/activity').then(result=>{if(live)setRows(result.activities)}).catch(e=>{if(live)setError(friendlyError(e))}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[refresh]);
+  return <section className="admin-page"><div className="admin-page-heading"><div><span className="admin-eyebrow">SECURITY · ACCOUNTABILITY</span><h1>Admin activity.</h1><p>Review administrative changes recorded by the store workspace.</p></div><button className="admin-secondary-button" disabled={loading} onClick={()=>setRefresh(value=>value+1)}><RefreshCw size={14}/> Refresh</button></div>{error&&<div className="admin-alert" role="alert">{error}<button onClick={()=>setRefresh(value=>value+1)}>Retry</button></div>}<section className="admin-card admin-activity-page-card"><div className="admin-card-heading"><div><span className="admin-eyebrow">AUDIT LOG</span><h2>Latest changes</h2></div><span className="admin-section-badge"><Activity size={14}/>{rows.length} events</span></div>{loading?<div className="admin-loading-inline">Loading activity…</div>:rows.length?<div className="admin-activity-list">{rows.map(row=><article key={row.id}><span className="admin-activity-mark"><Activity size={14}/></span><div><strong>{row.description}</strong><small>{row.admin} · {date(row.createdAt)}</small><small>{row.action.replaceAll('_',' ')} · {row.targetType.toLowerCase()}{row.targetId?` · ${row.targetId}`:''}</small></div></article>)}</div>:<div className="admin-empty-inline">No administrative changes have been recorded yet.</div>}</section></section>;
+}
