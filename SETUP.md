@@ -1,6 +1,6 @@
 # Fab Green Enterprises — local setup
 
-The project keeps the React/Vite storefront and the Express/Prisma/MySQL API in separate top-level folders. The static storefront catalogue and its demo cart/wishlist run without the backend. The administrator login and `/admin/*` workspace connect to the Express API for database-backed store operations.
+The project keeps the React/Vite storefront and the Express/Prisma/MySQL API in separate top-level folders. The homepage and editorial pages can render from bundled content, while customer accounts, product/cart APIs, checkout, offers and the `/admin/*` workspace require the Express API and MySQL.
 
 ## 1. Install MySQL and create the database
 
@@ -56,7 +56,7 @@ Prisma migrations are committed under `backend/prisma/migrations/`. For producti
 
 After migrations, run `npm run admin:create` from `backend/`. Enter the admin email and a unique password of at least 10 characters at the prompts. Password input is masked. The script hashes it with bcrypt and adds the administrator role in a transaction; there is no default admin password and registration can only create customer roles.
 
-## 4. Run the static frontend
+## 4. Run the frontend
 
 From `frontend/`, run:
 
@@ -65,9 +65,9 @@ npm install
 npm run dev
 ```
 
-Vite serves the website at `http://localhost:5173`. No API server or database is needed for the storefront. Product prices and inventory remain unconfirmed in the bundled catalogue, so customer checkout and account flows are unavailable in this preview. Admin login and inventory tools are available when the API and database are configured.
+Vite serves the website at `http://localhost:5173`. Set up and start the API and MySQL database before using customer accounts, cart, checkout, offers, or admin tools. Product prices and inventory must be configured in the database before checkout can proceed.
 
-The backend can be started separately from `backend/` after MySQL and `backend/.env` are configured. To connect the admin workspace, copy `frontend/.env.example` to `frontend/.env.local` and set `VITE_ADMIN_API_BASE_URL=http://localhost:5000/api`; restart Vite after changing it. The public storefront continues using its local static catalogue.
+The backend can be started separately from `backend/` after MySQL and `backend/.env` are configured. Copy `frontend/.env.example` to `frontend/.env.local` and set `VITE_ADMIN_API_BASE_URL=http://localhost:5000/api`; restart Vite after changing it. This API base URL is used for both customer commerce and admin API requests.
 
 ## 5. Optional backend smoke checks
 
@@ -93,7 +93,11 @@ Apply the committed inventory migration with `npx prisma migrate dev` (or `npm r
 
 Sign in at `/admin/login` with the initial administrator account. The Inventory page uses live endpoints under `/api/admin/inventory/*` for stock overview, search, adjustments, thresholds, alerts and movement history. Stock changes require the admin role and write immutable movement records. Admin endpoints require MySQL and the backend to be running.
 
-## 8. Frontend checks
+## 8. Discounts and coupons
+
+Apply the promotions migration with `npx prisma migrate dev` in `backend/` (or `npm run db:deploy` in production), then regenerate Prisma Client. In the admin workspace, open **Discounts & coupons** to create coupon or automatic percentage, fixed-amount, and free-shipping promotions. Customers can browse eligible current offers at `/offers`; coupon totals are recalculated by the API at checkout. Historical order details and redemption records are retained if a campaign is later edited or paused.
+
+## 9. Frontend checks
 
 From `frontend/`, run:
 

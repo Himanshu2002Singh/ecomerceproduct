@@ -2,6 +2,7 @@ import { InventoryAlertCondition, InventoryAlertStatus, InventoryMovementType, I
 import { env } from '../config/env.js';
 import { prisma } from '../config/prisma.js';
 import { HttpError } from '../utils/http.js';
+import { reversePromotionRedemption } from './promotions.js';
 
 type Tx=Prisma.TransactionClient;
 type InventoryWithProduct=Prisma.InventoryGetPayload<{include:{variant:{include:{product:true}}}}>
@@ -102,6 +103,7 @@ export async function expirePendingInventoryReservations(){
       const order=await tx.order.findUnique({where:{id:orderId},include:{payment:true}});
       if(!order||order.status!==OrderStatus.PENDING||!([PaymentStatus.PENDING,PaymentStatus.AUTHORIZED,PaymentStatus.FAILED] as PaymentStatus[]).includes(order.paymentStatus))continue;
       await releaseOrderReservations(tx,orderId,{reason:'Payment reservation expired',status:InventoryReservationStatus.EXPIRED,expired:true});
+      await reversePromotionRedemption(tx,orderId);
       await tx.order.update({where:{id:orderId},data:{status:OrderStatus.CANCELLED,paymentStatus:PaymentStatus.FAILED}});
       await tx.payment.updateMany({where:{orderId,status:{in:[PaymentStatus.PENDING,PaymentStatus.AUTHORIZED,PaymentStatus.FAILED]}},data:{status:PaymentStatus.FAILED}});
       await tx.orderStatusHistory.create({data:{orderId,previousStatus:order.status,status:OrderStatus.CANCELLED,note:'Payment window expired; reserved stock was released.',changedBy:null}});
