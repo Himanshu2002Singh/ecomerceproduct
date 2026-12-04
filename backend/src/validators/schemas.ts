@@ -14,7 +14,7 @@ export const checkoutSchema = z.object({
   items: z.array(z.object({ variantId: z.string().min(1), quantity: z.number().int().min(1).max(50) })).min(1).max(50),
   couponCode: z.string().trim().max(80).optional(), idempotencyKey: z.string().min(12).max(120),
 }).refine(v => v.addressId || v.address, { message: 'A delivery address is required.' });
-export const checkoutAddressSelectionSchema=z.object({addressId:z.string().min(1).max(191).optional(),address:addressSchema.optional(),shippingMethod:z.literal('STANDARD').default('STANDARD'),couponCode:z.string().trim().max(80).optional()}).strict().refine(v=>Boolean(v.addressId)!==Boolean(v.address),{message:'Select a saved address or enter a new delivery address.'});
+export const checkoutAddressSelectionSchema=z.object({addressId:z.string().min(1).max(191).optional(),address:addressSchema.optional(),shippingMethod:z.string().trim().min(1).max(191).optional(),couponCode:z.string().trim().max(80).optional()}).strict().refine(v=>Boolean(v.addressId)!==Boolean(v.address),{message:'Select a saved address or enter a new delivery address.'});
 export const orderPlacementSchema=checkoutAddressSelectionSchema.extend({paymentMethod:z.enum(['RAZORPAY','COD']),saveAddress:z.boolean().default(false),idempotencyKey:z.string().trim().min(12).max(120)}).strict();
 export const productSchema = z.object({
   name: z.string().trim().min(2).max(180), sku: z.string().trim().min(2).max(80), slug: z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(200),

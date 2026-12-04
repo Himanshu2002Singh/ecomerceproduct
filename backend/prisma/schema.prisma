@@ -110,6 +110,27 @@ enum PromotionRedemptionStatus {
   REVERSED
 }
 
+enum ShippingCalculationType {
+  FLAT_RATE
+  FREE_SHIPPING
+  MINIMUM_ORDER_FREE
+  LOCATION_BASED
+  WEIGHT_BASED
+}
+
+enum ShipmentStatus {
+  PENDING
+  PROCESSING
+  READY_FOR_DISPATCH
+  SHIPPED
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  DELIVERY_FAILED
+  RETURNED
+  CANCELLED
+}
+
 enum WholesaleStatus {
   NEW
   REVIEWING
@@ -131,16 +152,16 @@ enum AddressType {
 }
 
 model User {
-  id                  String               @id @default(cuid())
-  email               String               @unique @db.VarChar(254)
-  passwordHash        String               @db.VarChar(255)
-  fullName            String               @db.VarChar(160)
-  phone               String?              @db.VarChar(30)
-  sessionVersion      Int                  @default(0)
-  isActive            Boolean              @default(true)
+  id                  String                  @id @default(cuid())
+  email               String                  @unique @db.VarChar(254)
+  passwordHash        String                  @db.VarChar(255)
+  fullName            String                  @db.VarChar(160)
+  phone               String?                 @db.VarChar(30)
+  sessionVersion      Int                     @default(0)
+  isActive            Boolean                 @default(true)
   termsAcceptedAt     DateTime?
-  createdAt           DateTime             @default(now())
-  updatedAt           DateTime             @updatedAt
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
   roles               UserRole[]
   addresses           Address[]
   cart                Cart?
@@ -148,9 +169,12 @@ model User {
   orders              Order[]
   statusChanges       OrderStatusHistory[]
   passwordResetTokens PasswordResetToken[]
-  adminActivities     AdminActivityLog[]   @relation("AdminActivityActor")
-  inventoryMovements  InventoryMovement[]  @relation("InventoryMovementActor")
+  adminActivities     AdminActivityLog[]      @relation("AdminActivityActor")
+  inventoryMovements  InventoryMovement[]     @relation("InventoryMovementActor")
   couponRedemptions   CouponRedemption[]
+  shipments           Shipment[]
+  shipmentsCreated    Shipment[]              @relation("ShipmentCreatedBy")
+  shipmentUpdates     ShipmentStatusHistory[] @relation("ShipmentHistoryActor")
 
   @@index([createdAt])
 }
@@ -269,6 +293,7 @@ model ProductVariant {
   sku                   String                 @unique @db.VarChar(100)
   packLabel             String                 @db.VarChar(120)
   netWeight             String?                @db.VarChar(80)
+  weightGrams           Int?
   priceCents            Int?
   originalPriceCents    Int?
   isActive              Boolean                @default(false)
@@ -414,6 +439,8 @@ model Order {
   status                         OrderStatus            @default(PENDING)
   paymentMethod                  PaymentMethod
   shippingMethod                 String                 @default("STANDARD") @db.VarChar(40)
+  shippingMethodId               String?
+  shippingMethodNameSnapshot     String?                @db.VarChar(120)
   paymentStatus                  PaymentStatus          @default(PENDING)
   subtotalCents                  Int
   shippingCents                  Int
@@ -439,6 +466,8 @@ model Order {
   inventoryReservations          InventoryReservation[]
   promotion                      Promotion?             @relation(fields: [promotionId], references: [id], onDelete: SetNull)
   couponRedemption               CouponRedemption?
+  shippingMethodRecord           ShippingMethod?        @relation(fields: [shippingMethodId], references: [id], onDelete: SetNull)
+  shipment                       Shipment?
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
@@ -673,6 +702,116 @@ model ShippingZone {
   isActive              Boolean @default(false)
 
   @@index([country, state, postalPrefix, isActive])
+}
+
+model ShippingMethod {
+  id                  String                  @id @default(cuid())
+  code                String                  @unique @db.VarChar(40)
+  name                String                  @db.VarChar(120)
+  description         String?                 @db.VarChar(500)
+  calculationType     ShippingCalculationType @default(FLAT_RATE)
+  baseChargeCents     Int                     @default(0)
+  minimumDeliveryDays Int                     @default(1)
+  maximumDeliveryDays Int                     @default(5)
+  isDefault           Boolean                 @default(false)
+  codEnabled          Boolean                 @default(false)
+  isActive            Boolean                 @default(true)
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+  rates               ShippingRate[]
+  locations           ServiceableLocation[]
+  orders              Order[]
+  shipments           Shipment[]
+
+  @@index([isActive, isDefault])
+  @@index([calculationType, isActive])
+}
+
+model ShippingRate {
+  id                    String         @id @default(cuid())
+  shippingMethodId      String
+  country               String?        @db.VarChar(100)
+  state                 String?        @db.VarChar(120)
+  city                  String?        @db.VarChar(120)
+  postalPrefix          String?        @db.VarChar(24)
+  minimumOrderCents     Int?
+  maximumOrderCents     Int?
+  minimumWeightGrams    Int?
+  maximumWeightGrams    Int?
+  shippingCents         Int
+  freeShippingOverCents Int?
+  isActive              Boolean        @default(true)
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  shippingMethod        ShippingMethod @relation(fields: [shippingMethodId], references: [id], onDelete: Cascade)
+
+  @@index([shippingMethodId, isActive, country, state, postalPrefix])
+  @@index([minimumOrderCents, maximumOrderCents])
+  @@index([minimumWeightGrams, maximumWeightGrams])
+}
+
+model ServiceableLocation {
+  id                  String          @id @default(cuid())
+  shippingMethodId    String?
+  country             String          @db.VarChar(100)
+  state               String?         @db.VarChar(120)
+  city                String?         @db.VarChar(120)
+  postalCode          String?         @db.VarChar(24)
+  isServiceable       Boolean         @default(true)
+  shippingCents       Int?
+  minimumDeliveryDays Int?
+  maximumDeliveryDays Int?
+  notes               String?         @db.VarChar(500)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  shippingMethod      ShippingMethod? @relation(fields: [shippingMethodId], references: [id], onDelete: Cascade)
+
+  @@index([country, state, city, postalCode, isServiceable])
+  @@index([shippingMethodId, isServiceable])
+}
+
+model Shipment {
+  id                  String                  @id @default(cuid())
+  orderId             String                  @unique
+  customerId          String
+  shippingMethodId    String?
+  status              ShipmentStatus          @default(PENDING)
+  methodNameSnapshot  String                  @db.VarChar(120)
+  courierProvider     String?                 @db.VarChar(120)
+  trackingNumber      String?                 @unique @db.VarChar(160)
+  shippingChargeCents Int
+  shipmentWeightGrams Int?
+  shippedAt           DateTime?
+  expectedDeliveryAt  DateTime?
+  actualDeliveredAt   DateTime?
+  internalNotes       String?                 @db.Text
+  createdById         String
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+  order               Order                   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  customer            User                    @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  shippingMethod      ShippingMethod?         @relation(fields: [shippingMethodId], references: [id], onDelete: SetNull)
+  createdBy           User                    @relation("ShipmentCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  history             ShipmentStatusHistory[]
+
+  @@index([status, createdAt])
+  @@index([customerId, createdAt])
+  @@index([courierProvider, trackingNumber])
+  @@index([shippedAt, expectedDeliveryAt])
+}
+
+model ShipmentStatusHistory {
+  id             String          @id @default(cuid())
+  shipmentId     String
+  previousStatus ShipmentStatus?
+  status         ShipmentStatus
+  description    String?         @db.VarChar(500)
+  updatedById    String?
+  createdAt      DateTime        @default(now())
+  shipment       Shipment        @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  updatedBy      User?           @relation("ShipmentHistoryActor", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([shipmentId, createdAt])
 }
 
 model TaxRate {

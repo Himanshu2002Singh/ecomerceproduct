@@ -97,7 +97,20 @@ Sign in at `/admin/login` with the initial administrator account. The Inventory 
 
 Apply the promotions migration with `npx prisma migrate dev` in `backend/` (or `npm run db:deploy` in production), then regenerate Prisma Client. In the admin workspace, open **Discounts & coupons** to create coupon or automatic percentage, fixed-amount, and free-shipping promotions. Customers can browse eligible current offers at `/offers`; coupon totals are recalculated by the API at checkout. Historical order details and redemption records are retained if a campaign is later edited or paused.
 
-## 9. Frontend checks
+## 9. Shipping and delivery
+
+Apply the shipping migration from `backend/` after configuring the MySQL connection:
+
+```powershell
+npx prisma migrate dev
+npx prisma generate
+```
+
+The migration adds the Standard Delivery method and links existing Standard orders to its historical method snapshot. Existing `ShippingZone` records continue to define serviceable destinations, shipping charges, free-shipping thresholds and COD eligibility. Sign in as an administrator and open **Shipping & delivery** to configure other methods, rate rules, serviceable or blocked postal codes, and shipment records. Weight-based rates are only offered when every product pack in the cart has its weight configured in the same page.
+
+Checkout quotes and revalidates available methods and totals on the API. Admins can record manual carrier and tracking details, shipment dates and status changes; customer tracking is available only to the authenticated owner of the order. No live courier events are generated. The shipping dashboard and checkout require the API, MySQL and the migration to be available.
+
+## 10. Frontend checks
 
 From `frontend/`, run:
 

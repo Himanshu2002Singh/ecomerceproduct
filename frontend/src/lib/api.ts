@@ -6,7 +6,7 @@ export class ApiError extends Error {
 
 export async function api<T>(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
   if(options.signal?.aborted)throw new DOMException('Request cancelled.','AbortError');
-  const backendPath=path.startsWith('/admin/')||path.startsWith('/auth/')||path==='/cart'||path.startsWith('/cart/')||path==='/wishlist'||path.startsWith('/wishlist/')||path.startsWith('/products')||path.startsWith('/categories')||path.startsWith('/storefront/')||path.startsWith('/search/')||path.startsWith('/checkout/')||path.startsWith('/orders')||path.startsWith('/payments/')||path==='/profile'||path.startsWith('/addresses')||path.startsWith('/promotions/');
+  const backendPath=path.startsWith('/admin/')||path.startsWith('/auth/')||path==='/cart'||path.startsWith('/cart/')||path==='/wishlist'||path.startsWith('/wishlist/')||path.startsWith('/products')||path.startsWith('/categories')||path.startsWith('/storefront/')||path.startsWith('/search/')||path.startsWith('/checkout/')||path.startsWith('/orders')||path.startsWith('/payments/')||path==='/profile'||path.startsWith('/addresses')||path.startsWith('/promotions/')||path.startsWith('/shipping/');
   if(backendPath){
     const base=(import.meta.env.VITE_ADMIN_API_BASE_URL||'http://localhost:5000/api').replace(/\/$/,'');
     const response=await fetch(`${base}${path}`,{method:options.method|| (options.body===undefined?'GET':'POST'),credentials:'include',signal:options.signal,headers:options.body===undefined?undefined:{'Content-Type':'application/json'},body:options.body===undefined?undefined:JSON.stringify(options.body)});
