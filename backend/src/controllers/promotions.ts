@@ -6,6 +6,7 @@ import { prisma } from '../config/prisma.js';
 import { HttpError } from '../utils/http.js';
 import { logAdminActivity } from '../services/admin-audit.js';
 import { calculateCheckout } from '../services/checkout.js';
+import { calculatePromotion } from '../services/promotions.js';
 import { checkoutAddressSelectionSchema } from '../validators/schemas.js';
 
 const id=z.string().trim().min(1).max(191);
@@ -47,3 +48,20 @@ export async function generatePromotionCode(_req:Request,res:Response){for(let i
 export async function promotionRedemptions(req:Request,res:Response){const promotionId=id.parse(req.params.id);const q=z.object({page:z.coerce.number().int().min(1).default(1),pageSize:z.coerce.number().int().min(1).max(100).default(20)}).parse(req.query);const [total,rows]=await Promise.all([prisma.couponRedemption.count({where:{promotionId}}),prisma.couponRedemption.findMany({where:{promotionId},include:{customer:{select:{id:true,fullName:true,email:true}},coupon:{select:{code:true}},order:{select:{id:true,orderNumber:true,status:true,paymentStatus:true,createdAt:true}}},orderBy:{createdAt:'desc'},skip:(q.page-1)*q.pageSize,take:q.pageSize})]);res.json({redemptions:rows,pagination:{page:q.page,pageSize:q.pageSize,total,totalPages:Math.ceil(total/q.pageSize)}})}
 export async function availablePromotions(req:Request,res:Response){const userId=req.user?.id;const now=new Date();const rows=await prisma.promotion.findMany({where:{status:{in:[PromotionStatus.ACTIVE,PromotionStatus.SCHEDULED]},OR:[{startsAt:null},{startsAt:{lte:now}}],AND:[{OR:[{expiresAt:null},{expiresAt:{gt:now}}]}]},include:{coupons:{where:{isActive:true},select:{code:true,maximumUses:true,usesCount:true}},productRules:{include:{product:{select:{id:true,name:true}}}},categoryRules:{include:{category:{select:{id:true,name:true}}}}},orderBy:{createdAt:'desc'}});const available=[];for(const p of rows){if(p.maximumRedemptions!==null&&p.usageCount>=p.maximumRedemptions)continue;if(p.firstOrderOnly&&(!userId||await prisma.order.count({where:{userId,status:{not:'CANCELLED'},OR:[{paymentStatus:{in:['PAID','PARTIALLY_REFUNDED','REFUNDED']}},{paymentMethod:'COD'}]}})>0))continue;if(p.maximumPerCustomer!==null&&userId&&await prisma.couponRedemption.count({where:{promotionId:p.id,customerId:userId,status:{in:['RESERVED','REDEEMED']}}})>=p.maximumPerCustomer)continue;const coupon=p.coupons.find(c=>c.maximumUses===null||c.usesCount<c.maximumUses);if(p.type===PromotionType.COUPON&&!coupon)continue;available.push({id:p.id,name:p.name,description:p.description,type:p.type,discountType:p.discountType,value:p.value,maximumDiscountCents:p.maximumDiscountCents,minimumOrderCents:p.minimumOrderCents,minimumQuantity:p.minimumQuantity,code:coupon?.code||null,startsAt:p.startsAt,expiresAt:p.expiresAt,firstOrderOnly:p.firstOrderOnly,conditions:{includedProducts:p.productRules.filter(x=>x.kind==='INCLUDE').map(x=>x.product),excludedProducts:p.productRules.filter(x=>x.kind==='EXCLUDE').map(x=>x.product),includedCategories:p.categoryRules.filter(x=>x.kind==='INCLUDE').map(x=>x.category),excludedCategories:p.categoryRules.filter(x=>x.kind==='EXCLUDE').map(x=>x.category)}})}res.json({promotions:available})}
 export async function validatePromotion(req:Request,res:Response){const input=checkoutAddressSelectionSchema.extend({couponCode:z.string().trim().min(1).max(80)}).strict().parse(req.body);const quote=await prisma.$transaction(tx=>calculateCheckout(tx,req.user!.id,input));res.json({valid:true,promotion:quote.promotion.promotion?{id:quote.promotion.promotion.id,name:quote.promotion.promotion.name,discountType:quote.promotion.promotion.discountType,discountValue:quote.promotion.promotion.value}:null,couponCode:quote.couponCode,summary:quote.summary})}
+
+export async function validateCartPromotion(req:Request,res:Response){
+ const {couponCode}=z.object({couponCode:z.string().trim().min(1).max(80)}).strict().parse(req.body);
+ const quote=await prisma.$transaction(async tx=>{
+  const cart=await tx.cart.findFirst({where:{userId:req.user!.id,status:'ACTIVE'},include:{items:{include:{variant:{include:{product:{include:{category:true,images:{orderBy:[{isPrimary:'desc'},{sortOrder:'asc'}]}}}}}}}}});
+  if(!cart?.items.length)throw new HttpError(422,'Your cart is empty. Add products before applying a coupon.');
+  const lines=cart.items.map(({variant,quantity})=>{
+   const {product}=variant;
+   if(product.status!=='PUBLISHED'||!product.category.isActive||!variant.isActive||variant.priceCents===null)throw new HttpError(409,`${product.name} is no longer available for a coupon.`);
+   return {variantId:variant.id,productId:product.id,categoryId:product.categoryId,productName:product.name,variantLabel:variant.packLabel,sku:variant.sku,imageUrl:product.images[0]?.imageUrl||null,quantity,unitPriceCents:variant.priceCents!,originalUnitPriceCents:variant.originalPriceCents,discountCents:variant.originalPriceCents===null?0:Math.max(0,variant.originalPriceCents-variant.priceCents!)*quantity,lineTotalCents:variant.priceCents!*quantity};
+  });
+  const subtotalCents=lines.reduce((sum,line)=>sum+line.lineTotalCents,0);
+  return calculatePromotion(tx,{code:couponCode,lines,subtotalCents,shippingCents:0,userId:req.user!.id});
+ });
+ res.setHeader('Cache-Control','private, no-store');
+ res.json({valid:true,couponCode:quote.couponCode,promotion:quote.promotion?{id:quote.promotion.id,name:quote.promotion.name,discountType:quote.promotion.discountType,value:quote.promotion.value}:null,discountCents:quote.discountCents,shippingDiscountPending:quote.promotion?.discountType===PromotionDiscountType.FREE_SHIPPING});
+}

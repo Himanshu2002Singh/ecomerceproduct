@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, LockKeyhole, MapPin, PackageCheck, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCommerce } from '@/context/CommerceContext';
@@ -21,9 +21,10 @@ const addressBody=(form:DeliveryForm)=>({fullName:form.full_name,phone:form.phon
 function makeKey(){return typeof crypto!=='undefined'&&'randomUUID'in crypto?crypto.randomUUID():`${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`}
 
 export default function CheckoutPage(){
+  const [searchParams]=useSearchParams();
   const {user}=useAuth();const {refreshCart}=useCommerce();
   const [initial,setInitial]=useState<CheckoutInit|null>(null);const [selectedId,setSelectedId]=useState('new');const [delivery,setDelivery]=useState<DeliveryForm>(()=>blankDelivery(user?.fullName));
-  const [step,setStep]=useState(0);const [selectedShippingMethod,setSelectedShippingMethod]=useState('');const [quote,setQuote]=useState<CheckoutQuote|null>(null);const [coupon,setCoupon]=useState('');const [paymentMethod,setPaymentMethod]=useState<'RAZORPAY'|'COD'|''>('');
+  const [step,setStep]=useState(0);const [selectedShippingMethod,setSelectedShippingMethod]=useState('');const [quote,setQuote]=useState<CheckoutQuote|null>(null);const [coupon,setCoupon]=useState(()=>searchParams.get('coupon')||'');const [paymentMethod,setPaymentMethod]=useState<'RAZORPAY'|'COD'|''>('');
   const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [order,setOrder]=useState<OrderResult|null>(null);const [pendingPaymentOrder,setPendingPaymentOrder]=useState<OrderResult|null>(null);const [receipt,setReceipt]=useState<PaymentReceipt|null>(null);const idempotencyKey=useRef(makeKey());
   const chosenAddress=useMemo(()=>selectedId==='new'?null:initial?.addresses.find(a=>a.id===selectedId)||null,[initial?.addresses,selectedId]);
   useEffect(()=>{let live=true;api<CheckoutInit>('/checkout/initialize').then(data=>{if(!live)return;setInitial(data);const preferred=data.addresses.find(a=>a.is_default)||data.addresses[0];if(preferred)setSelectedId(preferred.id)}).catch(e=>{if(live)setError(friendlyError(e))}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[]);

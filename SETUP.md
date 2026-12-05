@@ -95,7 +95,7 @@ Sign in at `/admin/login` with the initial administrator account. The Inventory 
 
 ## 8. Discounts and coupons
 
-Apply the promotions migration with `npx prisma migrate dev` in `backend/` (or `npm run db:deploy` in production), then regenerate Prisma Client. In the admin workspace, open **Discounts & coupons** to create coupon or automatic percentage, fixed-amount, and free-shipping promotions. Customers can browse eligible current offers at `/offers`; coupon totals are recalculated by the API at checkout. Historical order details and redemption records are retained if a campaign is later edited or paused.
+Apply the promotions migration with `npx prisma migrate dev` in `backend/` (or `npm run db:deploy` in production), then regenerate Prisma Client. In the admin workspace, open **Discounts & coupons** to create coupon or automatic percentage, fixed-amount, and free-shipping promotions. Customers can browse current offers at `/offers`, validate coupon codes against their cart, and carry an applied code into checkout. `POST /api/promotions/cart/validate` checks the signed-in customer's current cart; checkout reloads prices and recomputes the final item, shipping, and tax totals before order placement. Redemptions are reserved transactionally for outstanding payment attempts and marked redeemed only after payment succeeds or COD order placement; cancellation reverses the reservation. Historical order details and redemption records are retained if a campaign is later edited or paused.
 
 ## 9. Shipping and delivery
 
