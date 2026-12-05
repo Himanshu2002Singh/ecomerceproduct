@@ -153,3 +153,11 @@ npm run build
 ```
 
 Testing authenticated order, inventory, payment, and admin paths requires a running MySQL instance and the corresponding credentials.
+
+## 13. Integration readiness and current limits
+
+The API includes protected product and category CRUD endpoints, customer and payment management, order status updates, and promotion/redemption management. The admin navigation is connected to the implemented customer directory and detail, payment records, order status workspace, catalogue creation tools, inventory, shipping, reports, discounts, and store settings. Product and category listing/editing workflows remain incomplete in the admin UI; the current catalogue screen creates categories and draft products. Product image uploads use the API's validated local media storage.
+
+The current schema, API, and storefront do not include a reviews and ratings module. Order email notifications are not connected. Local product media must be placed on persistent storage in production, or the media adapter must be replaced with a persistent object store before using ephemeral hosting. Configure a production MySQL database, HTTPS frontend/API origins, live Razorpay credentials and webhook secret, email delivery, and persistent media before deployment. No production deployment or live payment was performed as part of local validation.
+
+Unit tests, TypeScript checks, lint, Prisma schema validation, and production builds do not replace authenticated end-to-end tests. Those require a configured MySQL database, seeded/configured catalog, shipping and tax rules, test Razorpay credentials, and browser testing against the running application.

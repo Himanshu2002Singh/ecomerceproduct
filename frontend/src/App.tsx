@@ -1,27 +1,44 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type PropsWithChildren, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type PropsWithChildren, type ReactNode } from 'react';
 import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { ArrowRight, ChevronDown, CircleAlert, Heart, Leaf, Menu, Minus, Plus, Search, ShoppingBag, ShoppingBasket, Sprout, Sun, Trash2, UserRound, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { AdminLayout, AdminPlaceholderPage } from '@/components/admin/AdminLayout';
-import AdminLoginPage from '@/components/admin/AdminLoginPage';
-import AdminDashboardPage from '@/components/admin/AdminDashboardPage';
-import AdminInventoryPage, { InventoryHistoryPage } from '@/components/admin/AdminInventoryPage';
 import { useCommerce } from '@/context/CommerceContext';
 import { api, friendlyError } from '@/lib/api';
 import { getAboutContent, getCategories, getCategory, getHomepageContent, getProduct, getProductPage, getRelatedProducts, getSearchSuggestions, type ProductQuery } from '@/services/catalog';
 import { boundedQuantity } from '@/utils/commerce';
 import type { Category, Product, StorefrontAbout } from '@/types';
-import { CustomerAddressesPage, CustomerDashboardPage, CustomerLoginPage, CustomerOrderDetailPage, CustomerOrdersPage, CustomerProfilePage, CustomerRegistrationPage, ForgotPasswordPage, ResetPasswordPage, CustomerWishlistPage } from '@/components/account/CustomerAccount';
-import CheckoutPage from '@/components/checkout/CheckoutPage';
-import OffersPage from '@/components/promotions/OffersPage';
-import AdminPromotionsPage from '@/components/admin/AdminPromotionsPage';
-import AdminShippingPage from '@/components/admin/AdminShippingPage';
-import AdminReportsPage from '@/components/admin/AdminReportsPage';
-import AdminStoreSettingsPage from '@/components/admin/AdminStoreSettingsPage';
 import { StorefrontSettingsProvider } from '@/services/store-settings';
 import { useStorefrontSettings } from '@/services/store-settings-context';
 import { HeroFoliage } from '@/components/HeroFoliage';
+
+const AdminLayout=lazy(()=>import('@/components/admin/AdminLayout').then(module=>({default:module.AdminLayout})));
+const AdminPlaceholderPage=lazy(()=>import('@/components/admin/AdminLayout').then(module=>({default:module.AdminPlaceholderPage})));
+const AdminLoginPage=lazy(()=>import('@/components/admin/AdminLoginPage'));
+const AdminDashboardPage=lazy(()=>import('@/components/admin/AdminDashboardPage'));
+const AdminInventoryPage=lazy(()=>import('@/components/admin/AdminInventoryPage'));
+const InventoryHistoryPage=lazy(()=>import('@/components/admin/AdminInventoryPage').then(module=>({default:module.InventoryHistoryPage})));
+const AdminPromotionsPage=lazy(()=>import('@/components/admin/AdminPromotionsPage'));
+const AdminShippingPage=lazy(()=>import('@/components/admin/AdminShippingPage'));
+const AdminReportsPage=lazy(()=>import('@/components/admin/AdminReportsPage'));
+const AdminStoreSettingsPage=lazy(()=>import('@/components/admin/AdminStoreSettingsPage'));
+const AdminCustomersPage=lazy(()=>import('@/components/admin/AdminCustomersPage'));
+const AdminCustomerDetailPage=lazy(()=>import('@/components/admin/AdminCustomerDetailPage'));
+const AdminPaymentsPage=lazy(()=>import('@/components/admin/AdminPaymentsPage'));
+const AdminCatalogTools=lazy(()=>import('@/components/AdminCatalogTools'));
+const AdminOrdersPage=lazy(()=>import('@/components/admin/AdminOrdersPage'));
+const CheckoutPage=lazy(()=>import('@/components/checkout/CheckoutPage'));
+const OffersPage=lazy(()=>import('@/components/promotions/OffersPage'));
+const CustomerAddressesPage=lazy(()=>import('@/components/account/CustomerAccount').then(module=>({default:module.CustomerAddressesPage})));
+const CustomerDashboardPage=lazy(()=>import('@/components/account/CustomerAccount').then(module=>({default:module.CustomerDashboardPage})));
+const CustomerLoginPage=lazy(()=>import('@/components/account/CustomerAccount').then(module=>({default:module.CustomerLoginPage})));
+const CustomerOrderDetailPage=lazy(()=>import('@/components/account/CustomerAccount').then(module=>({default:module.CustomerOrderDetailPage})));
+const CustomerOrdersPage=lazy(()=>import('@/components/account/CustomerAccount').then(module=>({default:module.CustomerOrdersPage})));
+const CustomerProfilePage=lazy(()=>import('@/components/account/CustomerAccount').then(module=>({default:module.CustomerProfilePage})));
+const CustomerRegistrationPage=lazy(()=>import('@/components/account/CustomerAccount').then(module=>({default:module.CustomerRegistrationPage})));
+const ForgotPasswordPage=lazy(()=>import('@/components/account/CustomerAccount').then(module=>({default:module.ForgotPasswordPage})));
+const ResetPasswordPage=lazy(()=>import('@/components/account/CustomerAccount').then(module=>({default:module.ResetPasswordPage})));
+const CustomerWishlistPage=lazy(()=>import('@/components/account/CustomerAccount').then(module=>({default:module.CustomerWishlistPage})));
 
 const money=(cents:number|null|undefined)=>cents==null?'Price on request':new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(cents/100);
 const photo=(p:Product)=>p.images.find(image=>image.is_primary)?.image_url||p.images[0]?.image_url||'/images/fge/fge-solar-greenhouse.jpg';
@@ -72,8 +89,8 @@ function Wholesale(){const [error,setError]=useState('');const [done,setDone]=us
 const content:Record<string,{title:string;body:string[]}>= {about:{title:'A better way to bring good food further.',body:['Fab Green Enterprises works with fruits and vegetables to create convenient dehydrated ingredients for homes and food businesses.','From Sonipat, Haryana, we focus on thoughtful sourcing, careful processing, and useful formats.']},'our-process':{title:'Care at every stage.',body:['We source and select fresh produce, then sort, clean, and prepare it for the intended format.','Solar-assisted drying uses controlled airflow and temperature to support consistent dehydration. Each batch is checked and packed for its destination.']},contact:{title:'Talk to Fab Green Enterprises.',body:['For product questions, business enquiries, or support with an order, contact the FGE team.','Use the wholesale form for bulk, food-service, institutional, and export requirements.']},faq:{title:'Frequently asked questions.',body:['Published prices appear once packaging, price, and stock have been confirmed.','Use the wholesale form for bulk requirements.','Sign in and open your order history to view updates.']},shipping:{title:'Shipping information.',body:['Shipping availability and fees depend on the destination and configured delivery zones. The checkout shows applicable charges before payment.','Tracking appears in your account after FGE adds carrier information.']},privacy:{title:'Privacy policy.',body:['Account, delivery, and order information is used to provide customer service and fulfil orders. Customer records are protected by account authentication and authorization.']},terms:{title:'Terms and conditions.',body:['Product availability, packaging, prices, taxes, and shipping are shown at checkout. Orders are accepted after the server confirms stock, configured charges, and payment or COD eligibility.']},refund:{title:'Refunds and cancellations.',body:['Contact FGE with your order number to request a cancellation or refund. Provider refunds must be processed before an order can be marked refunded.']}};
 function ContentPage(){const {slug='about'}=useParams();const page=content[slug]||content.about;const {policies,deliveryInformation,storefront}=useStorefrontSettings();const policyKey:Record<string,string>={privacy:'privacyPolicy',terms:'termsAndConditions',refund:'refundPolicy',shipping:'shippingPolicy',contact:'contactInformation'};const custom=policies[policyKey[slug]||''];const body=custom?.trim()?custom:page.body.join('\n\n');const fullBody=[slug==='shipping'&&deliveryInformation?`${body}\n\n${deliveryInformation}`:body,slug==='refund'&&policies.cancellationPolicy?policies.cancellationPolicy:''].filter(Boolean).join('\n\n');const paragraphs=fullBody.split(/\n\s*\n/);return <Page eyebrow="FAB GREEN ENTERPRISES" title={page.title}><div className="content-copy">{paragraphs.map((p,i)=><p key={i}>{p}</p>)}{slug==='contact'&&<><p>{storefront.footerContactInformation}</p><Link className="button-primary" to="/wholesale">Business enquiry <ArrowRight size={15}/></Link></>}</div></Page>}
 
-export default function App(){return <Routes>
-  <Route path="/admin/login" element={<AdminLoginPage/>}/><Route element={<AdminAuthGate/>}><Route path="/admin" element={<AdminLayout/>}><Route index element={<AdminDashboardPage/>}/><Route path="inventory" element={<AdminInventoryPage/>}/><Route path="inventory/history" element={<InventoryHistoryPage/>}/><Route path="shipping" element={<AdminShippingPage/>}/><Route path="reports" element={<AdminReportsPage/>}/><Route path="settings" element={<AdminStoreSettingsPage/>}/><Route path="discounts" element={<AdminPromotionsPage/>}/><Route path="customers" element={<AdminPlaceholderPage title="Customers" description="Customer management workspace."/>}/><Route path="payments" element={<AdminPlaceholderPage title="Payments" description="Payment management workspace."/>}/><Route path="products" element={<AdminPlaceholderPage title="Products" description="Product management workspace."/>}/><Route path="categories" element={<AdminPlaceholderPage title="Categories" description="Category management workspace."/>}/><Route path="orders" element={<AdminPlaceholderPage title="Orders" description="Order management workspace."/>}/><Route path="*" element={<AdminPlaceholderPage title="Store operations" description="This admin workspace is ready for its module."/>}/></Route></Route>
+export default function App(){return <Suspense fallback={<main className="route-page"><p className="storefront-status">Loading page…</p></main>}><Routes>
+  <Route path="/admin/login" element={<AdminLoginPage/>}/><Route element={<AdminAuthGate/>}><Route path="/admin" element={<AdminLayout/>}><Route index element={<AdminDashboardPage/>}/><Route path="inventory" element={<AdminInventoryPage/>}/><Route path="inventory/history" element={<InventoryHistoryPage/>}/><Route path="shipping" element={<AdminShippingPage/>}/><Route path="reports" element={<AdminReportsPage/>}/><Route path="settings" element={<AdminStoreSettingsPage/>}/><Route path="discounts" element={<AdminPromotionsPage/>}/><Route path="customers" element={<AdminCustomersPage/>}/><Route path="customers/:id" element={<AdminCustomerDetailPage/>}/><Route path="payments" element={<AdminPaymentsPage/>}/><Route path="products" element={<AdminCatalogTools/>}/><Route path="categories" element={<AdminCatalogTools/>}/><Route path="orders" element={<AdminOrdersPage/>}/><Route path="*" element={<AdminPlaceholderPage title="Store operations" description="This admin workspace is ready for its module."/>}/></Route></Route>
   <Route element={<Shell/>}>
     <Route path="/offers" element={<OffersPage/>}/>
     <Route path="/" element={<Home/>}/><Route path="/shop" element={<Shop/>}/><Route path="/categories/:slug" element={<Shop/>}/><Route path="/product/:slug" element={<ProductDetail/>}/><Route path="/cart" element={<Cart/>}/><Route path="/wishlist" element={<CustomerWishlistPage/>}/>
@@ -82,4 +99,4 @@ export default function App(){return <Routes>
     <Route path="/about" element={<AboutPage/>}/><Route path="/contact" element={<ContactPage/>}/><Route path="/wholesale" element={<Wholesale/>}/><Route path="/:slug" element={<ContentPage/>}/>
   </Route>
   <Route path="*" element={<Navigate to="/" replace/>}/>
-</Routes>}
+</Routes></Suspense>}
