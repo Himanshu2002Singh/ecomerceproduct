@@ -136,6 +136,8 @@ The admin **Store settings** page stores category-based configuration in the exi
 
 Shipping methods and service areas remain managed by **Shipping & delivery**. Razorpay credentials remain backend environment variables and are never returned by settings APIs; the interface reports only configured status. Currency and payment currency are currently INR, and guest checkout remains disabled because order ownership requires an authenticated customer. Notification preferences are saved, but delivery still requires the existing email provider configuration. Logo and favicon uploads accept validated images up to 2 MB and use the existing local product-media storage.
 
+Customer cancellation follows the configured enable flag and time window. It is available for eligible unpaid COD or failed-payment orders with no shipment record; captured payments and active Razorpay sessions require support/refund handling. Cancellation releases or restocks reserved inventory and reverses promotion usage in the same database transaction.
+
 Public storefront configuration returns only allow-listed branding, regional, footer, banner, policy, delivery-copy, and maintenance fields. Policy content is saved and rendered as plain text paragraphs rather than executable HTML. The migration adds the nullable historical tax breakdown column to `Order`.
 
 ## 12. Frontend checks

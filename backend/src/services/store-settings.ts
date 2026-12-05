@@ -13,11 +13,13 @@ export const STORE_SETTING_DEFAULTS={
  policies:{privacyPolicy:'',termsAndConditions:'',refundPolicy:'',shippingPolicy:'',cancellationPolicy:'',contactInformation:''},
 } as const;
 export type StoreSettingSection=keyof typeof STORE_SETTING_DEFAULTS;
+type Widen<T>=T extends string?string:T extends number?number:T extends boolean?boolean:T extends readonly (infer U)[]?Widen<U>[]:T extends object?{[K in keyof T]:Widen<T[K]>}:T;
+type StoreSettingValues=Widen<typeof STORE_SETTING_DEFAULTS>;
 const publicSections:StoreSettingSection[]=['general','regional','storefront','policies'];
 export function settingKey(section:StoreSettingSection){return `store.${section}`}
-export async function readStoreSetting<T extends StoreSettingSection>(section:T,tx:Prisma.TransactionClient|typeof prisma=prisma):Promise<(typeof STORE_SETTING_DEFAULTS)[T]>{
+export async function readStoreSetting<T extends StoreSettingSection>(section:T,tx:Prisma.TransactionClient|typeof prisma=prisma):Promise<StoreSettingValues[T]>{
  const row=await tx.siteSetting.findUnique({where:{key:settingKey(section)},select:{value:true}});
  const saved=row?.value&&typeof row.value==='object'&&!Array.isArray(row.value)?row.value as Record<string,unknown>:{};
- return {...STORE_SETTING_DEFAULTS[section],...saved} as (typeof STORE_SETTING_DEFAULTS)[T];
+ return {...STORE_SETTING_DEFAULTS[section],...saved} as StoreSettingValues[T];
 }
 export function isPublicSettingSection(section:StoreSettingSection){return publicSections.includes(section)}
