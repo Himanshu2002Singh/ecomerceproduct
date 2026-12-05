@@ -123,7 +123,22 @@ The admin **Reports & analytics** workspace reads orders, payments, processed re
 
 Sales, revenue, customer, product, inventory, payment, discount, and shipping report tables are server-filtered and paginated. CSV and Excel-compatible `.xls` downloads use the active date range and filters. PDF export uses the browser print dialog; choose **Save as PDF** there. Analytics endpoints require an authenticated administrator. Applying this migration adds report-focused indexes; it does not create duplicate transactional tables.
 
-## 11. Frontend checks
+## 11. Store settings and configuration
+
+Apply the store settings migration from `backend/` after configuring `DATABASE_URL`:
+
+```powershell
+npx prisma migrate dev
+npx prisma generate
+```
+
+The admin **Store settings** page stores category-based configuration in the existing `SiteSetting` table and writes administrator audit events. Initial values are supplied by the backend settings service; saving a category persists it. Tax rates continue to use the existing jurisdictional `TaxRate` records. New orders store their CGST/SGST or IGST breakdown in an order snapshot so later configuration changes do not rewrite historical orders.
+
+Shipping methods and service areas remain managed by **Shipping & delivery**. Razorpay credentials remain backend environment variables and are never returned by settings APIs; the interface reports only configured status. Currency and payment currency are currently INR, and guest checkout remains disabled because order ownership requires an authenticated customer. Notification preferences are saved, but delivery still requires the existing email provider configuration. Logo and favicon uploads accept validated images up to 2 MB and use the existing local product-media storage.
+
+Public storefront configuration returns only allow-listed branding, regional, footer, banner, policy, delivery-copy, and maintenance fields. Policy content is saved and rendered as plain text paragraphs rather than executable HTML. The migration adds the nullable historical tax breakdown column to `Order`.
+
+## 12. Frontend checks
 
 From `frontend/`, run:
 

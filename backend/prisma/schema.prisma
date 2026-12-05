@@ -445,6 +445,7 @@ model Order {
   subtotalCents                  Int
   shippingCents                  Int
   taxCents                       Int
+  taxBreakdown                   Json?
   discountCents                  Int                    @default(0)
   totalCents                     Int
   couponCode                     String?                @db.VarChar(80)

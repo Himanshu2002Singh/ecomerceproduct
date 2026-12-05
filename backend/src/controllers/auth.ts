@@ -6,12 +6,14 @@ import { setSessionCookie } from '../middleware/auth.js';
 import { HttpError } from '../utils/http.js';
 import { forgotPasswordSchema, loginSchema, registrationSchema, resetPasswordSchema } from '../validators/account.js';
 import { isAuthEmailConfigured, sendPasswordResetEmail } from '../services/email.js';
+import { readStoreSetting } from '../services/store-settings.js';
 
 const genericRecoveryMessage = 'If an account matches that address, password recovery instructions will be sent when email delivery is available.';
 const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex');
 const safeUser = (user: {id:string;email:string;fullName:string;roles:Array<{role:Role}>}) => ({ id:user.id,email:user.email,fullName:user.fullName,roles:user.roles.map(r=>r.role) });
 
 export async function register(req: import('express').Request, res: import('express').Response) {
+  const orderSettings=await readStoreSetting('orders');if(!orderSettings.customerRegistrationEnabled)throw new HttpError(403,'Customer registration is temporarily unavailable.');
   const input = registrationSchema.parse(req.body);
   const fullName = `${input.firstName} ${input.lastName}`.trim().slice(0,160);
   if (await prisma.user.findUnique({where:{email:input.email},select:{id:true}})) throw new HttpError(409,'An account with this email already exists. Sign in or reset your password.');

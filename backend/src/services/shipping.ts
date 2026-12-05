@@ -49,10 +49,10 @@ export async function calculateShippingOptions(tx:Tx,input:{address:ShippingAddr
  return {eligible};
 }
 
-export async function getShippingOption(tx:Tx,input:{address:ShippingAddress;subtotalCents:number;weightGrams:number|null;shippingMethod?:string}){
+export async function getShippingOption(tx:Tx,input:{address:ShippingAddress;subtotalCents:number;weightGrams:number|null;shippingMethod?:string;defaultShippingMethod?:string}){
  const {eligible}=await calculateShippingOptions(tx,input);
  if(!eligible.length)throw new HttpError(422,'Delivery is not available for this postal code. Please check the address or contact Fab Green Enterprises.');
- const selected=input.shippingMethod?eligible.find(option=>option.id===input.shippingMethod||option.code===input.shippingMethod):eligible[0];
+ const selected=input.shippingMethod?eligible.find(option=>option.id===input.shippingMethod||option.code===input.shippingMethod):eligible.find(option=>option.id===input.defaultShippingMethod||option.code===input.defaultShippingMethod)||eligible[0];
  if(!selected)throw new HttpError(422,'That shipping method is not available for this delivery address. Refresh shipping options and choose another method.');
  return {options:eligible,selected};
 }
