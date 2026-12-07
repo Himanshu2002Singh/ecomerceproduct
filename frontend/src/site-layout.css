@@ -1,0 +1,14 @@
+/* Keep the footer at the viewport edge on short pages. */
+.site-shell{
+  display:flex;
+  min-height:100vh;
+  flex-direction:column;
+}
+
+.site-shell>main{
+  flex:1 0 auto;
+}
+
+.site-shell>.site-footer{
+  margin-top:auto;
+}
