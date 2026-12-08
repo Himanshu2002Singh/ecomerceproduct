@@ -1,0 +1,12 @@
+.promo-list-card>.inventory-toolbar{display:grid;grid-template-columns:minmax(215px,2fr) minmax(128px,1fr) minmax(155px,1.3fr) minmax(140px,1.15fr) minmax(140px,1.15fr) minmax(125px,1fr) minmax(105px,.8fr);align-items:end;gap:12px;margin:0 0 17px}
+.promo-list-card>.inventory-toolbar>*{box-sizing:border-box;min-width:0;width:100%;max-width:none;height:42px}
+.promo-list-card>.inventory-toolbar>.inventory-search{flex:none;min-width:0;padding:0 11px}
+.promo-list-card>.inventory-toolbar>.inventory-search input{height:100%;font-size:12px}
+.promo-list-card>.inventory-toolbar>select{min-width:0;height:42px;padding:0 10px;font-size:12px}
+.promo-list-card>.inventory-toolbar>.promo-date-filter{display:grid;grid-template-rows:13px 42px;gap:4px;min-width:0;height:59px;color:#68766a;font-size:10px;font-weight:600;line-height:13px}
+.promo-list-card>.inventory-toolbar>.promo-date-filter>span{display:block;white-space:nowrap}
+.promo-list-card>.inventory-toolbar>.promo-date-filter input{box-sizing:border-box;width:100%;min-width:0;height:42px;min-height:42px;padding:0 8px;font-size:12px}
+.promo-list-card>.inventory-toolbar>button{height:42px;justify-content:center;padding:0 9px;white-space:nowrap;font-size:12px}
+@media(max-width:1100px){.promo-list-card>.inventory-toolbar{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.promo-list-card>.inventory-toolbar>.inventory-search{grid-column:span 4}.promo-list-card>.inventory-toolbar>select[aria-label="Promotion status"]{grid-column:span 2}.promo-list-card>.inventory-toolbar>select[aria-label="Discount type"]{grid-column:span 3}.promo-list-card>.inventory-toolbar>.promo-date-filter{grid-column:span 3}.promo-list-card>.inventory-toolbar>select[aria-label="Sort promotions"]{grid-column:span 4}.promo-list-card>.inventory-toolbar>button{grid-column:span 2}}
+@media(max-width:700px){.promo-list-card>.inventory-toolbar{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.promo-list-card>.inventory-toolbar>.inventory-search,.promo-list-card>.inventory-toolbar>select[aria-label="Promotion status"]{grid-column:1/-1}.promo-list-card>.inventory-toolbar>select[aria-label="Discount type"],.promo-list-card>.inventory-toolbar>.promo-date-filter,.promo-list-card>.inventory-toolbar>select[aria-label="Sort promotions"],.promo-list-card>.inventory-toolbar>button{grid-column:span 1}}
+@media(max-width:420px){.promo-list-card>.inventory-toolbar{grid-template-columns:minmax(0,1fr)}.promo-list-card>.inventory-toolbar>*{grid-column:1/-1!important}}
