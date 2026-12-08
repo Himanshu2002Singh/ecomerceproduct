@@ -10,6 +10,7 @@ import './hero-reference.css';
 import './header-premium.css';
 import './site-layout.css';
 import './shop-toolbar.css';
+import './brand-lockup.css';
 import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
 import { CommerceProvider } from '@/context/CommerceContext';

@@ -1,0 +1,10 @@
+.site-header>.brand{gap:12px}
+.site-header .brand-name{display:flex;flex-direction:column;align-items:flex-start;min-width:0;line-height:1.05;color:#1b2c20;font-family:'Cormorant Garamond',Georgia,serif;font-size:28px;font-weight:700;letter-spacing:-.035em}
+.site-header .brand-title{display:block;margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:30px;font-weight:700;line-height:1;letter-spacing:-.035em;white-space:nowrap}
+.site-header .brand-tagline{display:block;margin:5px 0 0;color:#7b857a;font:500 8px/1.2 'DM Sans',sans-serif;letter-spacing:.055em;text-transform:uppercase;white-space:nowrap}
+.site-header .brand-mark{width:46px;height:46px;flex:0 0 46px;border:1px solid #dce8d5;border-radius:15px;background:linear-gradient(145deg,#f2f7ed,#e6f0df);color:#176d38;box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+.site-header .brand-logo{width:46px;height:46px;flex:0 0 46px;object-fit:contain;border-radius:13px}
+@media(max-width:1200px){.site-header .brand-title{font-size:26px}.site-header .brand-tagline{font-size:7px;letter-spacing:.05em}.site-header .brand-mark,.site-header .brand-logo{width:42px;height:42px;flex-basis:42px}}
+@media(max-width:900px){.site-header .brand-title{font-size:24px}.site-header .brand-tagline{font-size:7px}.site-header .brand-mark,.site-header .brand-logo{width:40px;height:40px;flex-basis:40px}}
+@media(max-width:650px){.site-header .brand-title{font-size:18px}.site-header .brand-tagline{margin-top:4px;font-size:7px;letter-spacing:.06em}.site-header .brand-mark,.site-header .brand-logo{width:36px;height:36px;flex-basis:36px}}
+@media(max-width:380px){.site-header .brand-title{font-size:16px}.site-header .brand-tagline{font-size:6px;letter-spacing:.045em}.site-header .brand-mark,.site-header .brand-logo{width:33px;height:33px;flex-basis:33px}}
